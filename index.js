@@ -1,10 +1,11 @@
+const http = require('http');
 const { Telegraf, Markup } = require('telegraf');
 
 // Render-এর Environment Variables থেকে টোকেন নেবে
 const bot = new Telegraf(process.env.BOT_TOKEN);
 
 // অ্যাডমিনের টেলিগ্রাম আইডি (এখানে আপনার নিজের আইডি বসান)
-const ADMIN_ID = 123456789; // <-- আপনার আসল Telegram User ID দিন
+const ADMIN_ID = Number(process.env.ADMIN_ID); // Render-এ ADMIN_ID সেট করুন
 
 // ব্যবধান (মিলিসেকেন্ডে): ৪ সেকেন্ড
 const SEND_INTERVAL_MS = 4000;
@@ -145,10 +146,23 @@ bot.action('START_SEND', async (ctx) => {
 });
 
 // বট চালু করা
-bot.launch()
-  .then(() => console.log('বট সফলভাবে চালু হয়েছে!'))
-  .catch((err) => console.error('বট চালু হতে সমস্যা:', err));
+bot.launch(() => console.log('বট সফলভাবে চালু হয়েছে!'))
+  .catch((err) => {
+    console.error('বট চালু হতে সমস্যা:', err);
+    process.exit(1);
+  });
+
+// Render web service-এর জন্য একটি পোর্ট খোলা রাখতে হয়
+const server = http
+  .createServer((req, res) => res.end('OK'))
+  .listen(process.env.PORT || 10000, '0.0.0.0');
 
 // সেফ শাটডাউন
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+process.once('SIGINT', () => {
+  server.close();
+  bot.stop('SIGINT');
+});
+process.once('SIGTERM', () => {
+  server.close();
+  bot.stop('SIGTERM');
+});
